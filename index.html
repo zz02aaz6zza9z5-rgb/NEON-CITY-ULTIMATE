@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON CITY ULTIMATE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b18;color:white;font-family:Arial;overflow:hidden}
+header{height:65px;background:#11182b;padding:12px;text-align:center}
+h2{margin:0;color:#00eaff;font-size:21px}
+#info{font-size:13px;margin-top:5px}
+canvas{display:block;width:100vw;height:calc(100dvh - 65px);touch-action:none}
+#controls{position:fixed;bottom:25px;left:0;right:0;display:flex;justify-content:space-between;padding:15px;pointer-events:none}
+.pad{display:grid;grid-template-columns:55px 55px 55px;grid-template-rows:55px 55px 55px;gap:4px;pointer-events:auto}
+button{background:#152c49;color:#00eaff;border:2px solid #00eaff;border-radius:12px;font-size:22px;touch-action:none}
+.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+#mission{pointer-events:auto;width:80px;height:80px;border-radius:50%;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h2>NEON CITY ULTIMATE</h2>
+<div id="info">Деньги: $0 | Розыск: 0 ★</div>
+</header>
+<canvas id="game"></canvas>
+<div id="controls">
+<div class="pad">
+<button class="up" data-dir="up">▲</button>
+<button class="left" data-dir="left">◀</button>
+<button class="down" data-dir="down">▼</button>
+<button class="right" data-dir="right">▶</button>
+</div>
+<button id="mission">ЗАДАНИЕ</button>
+</div>
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const info=document.getElementById("info");
+let W,H;
+function resize(){
+W=canvas.width=innerWidth*devicePixelRatio;
+H=canvas.height=(innerHeight-65)*devicePixelRatio;
+}
+resize();addEventListener("resize",resize);
+let player={x:0,y:0};
+let money=0,wanted=0;
+let keys={};
+let buildings=[];
+for(let x=-1000;x<1200;x+=180){
+ for(let y=-1000;y<1200;y+=180){
+ buildings.push({x:x+20,y:y+20,w:95+Math.random()*35,h:95+Math.random()*35});
+ }
+}
+let mission={x:260,y:180};
+document.querySelectorAll("[data-dir]").forEach(b=>{
+let d=b.dataset.dir;
+b.addEventListener("pointerdown",e=>{e.preventDefault();keys[d]=true});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[d]=false));
+});
+addEventListener("keydown",e=>{
+let k=e.key.toLowerCase();
+if(k==="w"||k==="arrowup")keys.up=true;
+if(k==="s"||k==="arrowdown")keys.down=true;
+if(k==="a"||k==="arrowleft")keys.left=true;
+if(k==="d"||k==="arrowright")keys.right=true;
+});
+addEventListener("keyup",e=>{
+let k=e.key.toLowerCase();
+if(k==="w"||k==="arrowup")keys.up=false;
+if(k==="s"||k==="arrowdown")keys.down=false;
+if(k==="a"||k==="arrowleft")keys.left=false;
+if(k==="d"||k==="arrowright")keys.right=false;
+});
+document.getElementById("mission").onclick=()=>{
+let dist=Math.hypot(player.x-mission.x,player.y-mission.y);
+if(dist<65){
+money+=500;
+mission={x:Math.random()*700-350,y:Math.random()*700-350};
+wanted=Math.min(5,wanted+1);
+}
+};
+function draw(){
+ctx.setTransform(1,0,0,1,0,0);
+ctx.clearRect(0,0,W,H);
+ctx.save();
+ctx.scale(devicePixelRatio,devicePixelRatio);
+let sw=innerWidth,sh=innerHeight-65;
+ctx.translate(sw/2-player.x,sh/2-player.y);
+ctx.fillStyle="#151c2a";
+ctx.fillRect(-2000,-2000,4000,4000);
+ctx.strokeStyle="#26354a";ctx.lineWidth=65;
+for(let i=-1800;i<1800;i+=180){
+ctx.beginPath();ctx.moveTo(i,-2000);ctx.lineTo(i,2000);ctx.stroke();
+ctx.beginPath();ctx.moveTo(-2000,i);ctx.lineTo(2000,i);ctx.stroke();
+}
+for(let b of buildings){
+ctx.fillStyle="#26324a";ctx.fillRect(b.x,b.y,b.w,b.h);
+ctx.fillStyle="#00c9dd";
+for(let x=b.x+12;x<b.x+b.w-8;x+=25)
+for(let y=b.y+12;y<b.y+b.h-8;y+=25)
+ctx.fillRect(x,y,7,7);
+}
+ctx.fillStyle="#ffe600";ctx.beginPath();ctx.arc(mission.x,mission.y,22,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#111";ctx.font="bold 17px Arial";ctx.fillText("$",mission.x-6,mission.y+6);
+ctx.fillStyle="#00eaff";ctx.fillRect(player.x-12,player.y-15,24,30);
+ctx.fillStyle="white";ctx.fillRect(player.x-6,player.y-10,4,4);
+ctx.restore();
+info.textContent="Деньги: $"+money+" | Розыск: "+wanted+" ★";
+}
+function loop(){
+let speed=3;
+if(keys.up)player.y-=speed;
+if(keys.down)player.y+=speed;
+if(keys.left)player.x-=speed;
+if(keys.right)player.x+=speed;
+draw();requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
